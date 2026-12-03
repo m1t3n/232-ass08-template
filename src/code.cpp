@@ -10,12 +10,12 @@
 
 // Uncomment the author block below and fill in your name:
 
-// std::string AUTHOR_NAME       = "Your Name";
-// std::string AUTHOR_AUTHORSHIP = "I acknowledge that I have worked on this "
-// "assignment independently, except where explicitly noted and referenced. "
-// "Any collaboration or use of external resources has been properly cited. "
-// "I am fully aware of the consequences of academic dishonesty and agree "
-// "to abide by the university's academic integrity policy.";
+std::string AUTHOR_NAME       = "Mikayla Iten";
+std::string AUTHOR_AUTHORSHIP = "I acknowledge that I have worked on this "
+"assignment independently, except where explicitly noted and referenced. "
+"Any collaboration or use of external resources has been properly cited. "
+"I am fully aware of the consequences of academic dishonesty and agree "
+"to abide by the university's academic integrity policy.";
 
 // ===== BEGIN PART 1 (do not remove this marker) =====
 // ============================================================
@@ -125,14 +125,39 @@ std::string BinaryTree::formatDfs() const
 /// + the left subtree + the right subtree. Recursive, preorder.
 void BinaryTree::writeNode(const TreeNode *node, std::ofstream &out)
 {
-    // TODO: implement
+    std::string string = "";
+    if(node==nullptr){
+        const char b = 0;
+        out.write(&b, sizeof(b));
+        return;
+    }
+    const char b = 1;
+    out.write(&b,sizeof(b));
+    const int32_t c = node->getValue();
+
+    out.write(reinterpret_cast<const char *>(&c),sizeof(c));
+    writeNode(node->getLeft(), out);
+    writeNode(node->getRight(), out);
 }
 
 /// Opens the file (std::ios::binary), writes kMagic, the count as std::int32_t, then the body.
 /// Throws TreeFileError if the file cannot be opened or if writing fails (flush, then check the stream).
 void BinaryTree::save(const std::string &filename) const
 {
-    // TODO: implement
+    //std::string string = std::to_string(std::int32_t(count));
+    std::ofstream a(filename, std::ios::binary);
+    if(!a){
+        throw TreeFileError("couls not create file :,(");
+    }
+    a.write(kMagic, sizeof(kMagic));
+    const int32_t nodeCount = static_cast<std::int32_t>(count);
+    a.write(reinterpret_cast<const char *>(&nodeCount), sizeof(nodeCount));
+    writeNode(rootPtr, a);
+    
+    a.flush();
+    if(!a){
+        throw TreeFileError("couls not create file :,(");
+    }
 }
 
 /// Reads ONE position into 'slot'. Check the stream after EVERY read. Reject a marker that is
@@ -142,6 +167,39 @@ void BinaryTree::readNode(std::ifstream &in, TreeNode *parentPtr, TreeNode *&slo
                           std::int32_t &nodesRead, std::int32_t expectedCount)
 {
     // TODO: implement
+    char marker = 0;
+    in.read(&marker, sizeof(marker));
+    if(!in){
+        throw TreeFileError("can't read in");
+    }
+    if(marker==0){
+        slot = nullptr;
+        return;
+    }
+    if(marker!=1){
+        throw  TreeFileError("invalid marker");
+    }
+
+    if(nodesRead>=expectedCount){
+        throw TreeFileError("bigger than or equal to expected");
+    }
+
+    int32_t c = 0;
+    in.read(reinterpret_cast<char *>(&c), sizeof(c)); //int32 into char * 
+
+    if(!in){
+        throw TreeFileError("can't read value");
+    }
+
+    TreeNode * d = new TreeNode(c);
+    d->parentPtr = parentPtr;
+    slot = d;
+
+    nodesRead++;
+
+    readNode(in, d, d->leftPtr, nodesRead, expectedCount);
+    readNode(in, d, d->rightPtr, nodesRead, expectedCount);
+
 }
 
 /// Restoring constructor. Open the file, check the magic and the count, read the body with
